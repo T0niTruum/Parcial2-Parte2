@@ -1,0 +1,26 @@
+{
+  "Parcial2 VM1": {
+    "alias": "Parcial2 VM1",
+    "ip": "REPLACE_WITH_IP",
+    "user": "vagrant",
+    "private_key_path": "C:\\path\\to\\private\\key"
+  },
+  "VM2Parcial2": {
+    "alias": "VM2Parcial2",
+    "ip": "REPLACE_WITH_IP",
+    "user": "vagrant",
+    "private_key_path": "C:\\path\\to\\private\\key"
+  },
+  "VMLab6": {
+    "alias": "VMLab6",
+    "ip": "REPLACE_WITH_IP",
+    "user": "vagrant",
+    "private_key_path": "C:\\path\\to\\private\\key"
+  },
+  "vm-test": {
+    "alias": "vm-test",
+    "ip": "192.168.1.100",
+    "user": "root",
+    "private_key_path": "/path/to/private/key"
+  }
+}

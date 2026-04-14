@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor | Systemd Manager</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                        },
+                        darkglass: 'rgba(17, 24, 39, 0.75)',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-950 text-slate-200 min-h-screen relative overflow-x-hidden antialiased">
+    
+    <!-- Background Animated Gradients -->
+    <div class="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+        <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-brand-600 rounded-full mix-blend-multiply filter blur-[128px] opacity-40 animate-blob"></div>
+        <div class="absolute top-[20%] right-[-10%] w-96 h-96 bg-purple-600 rounded-full mix-blend-multiply filter blur-[128px] opacity-40 animate-blob animation-delay-2000"></div>
+        <div class="absolute bottom-[-20%] left-[20%] w-[500px] h-[500px] bg-blue-600 rounded-full mix-blend-multiply filter blur-[128px] opacity-30 animate-blob animation-delay-4000"></div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="relative z-10 flex flex-col min-h-screen max-w-5xl mx-auto px-6 py-12">
+        <header class="mb-10 text-center animate-fade-in">
+            <h1 class="text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-400 to-purple-400 drop-shadow-sm mb-4">
+                Systemd Manager
+            </h1>
+            <p class="text-slate-400 text-lg">Panel de control de despliegue remoto</p>
+        </header>
+
+        <!-- Glassmorphism Card -->
+        <main class="glass-card rounded-3xl p-8 shadow-2xl border border-slate-800/50 backdrop-blur-xl animate-slide-up">
+            
+            <!-- Controls Section -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                <!-- Selection pane -->
+                <div class="space-y-6">
+                    <div>
+                        <label for="vmSelect" class="block text-sm font-semibold text-slate-300 mb-2 uppercase tracking-wider">Máquina Virtual</label>
+                        <div class="relative">
+                            <select id="vmSelect" class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 rounded-xl px-4 py-3 appearance-none outline-none focus:ring-2 focus:ring-brand-500 transition-all cursor-pointer">
+                                <option value="" disabled selected>Cargando nodos...</option>
+                            </select>
+                            <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none">
+                                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="serviceInput" class="block text-sm font-semibold text-slate-300 mb-2 uppercase tracking-wider">Nombre del Servicio</label>
+                        <input type="text" id="serviceInput" placeholder="Ej: mi-app.service" class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500 transition-all placeholder:text-slate-600">
+                    </div>
+                </div>
+
+                <!-- Action Button Pane -->
+                <div class="flex flex-col justify-center gap-4">
+                    <label class="block text-sm font-semibold text-slate-300 uppercase tracking-wider text-center md:text-left">Comandos Systemd</label>
+                    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                        <button id="btnStart" onclick="runAction('start')" class="ctrl-btn bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed">Start</button>
+                        <button id="btnStop" onclick="runAction('stop')" class="ctrl-btn bg-rose-500/20 text-rose-400 border border-rose-500/30 hover:bg-rose-500 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed">Stop</button>
+                        <button id="btnRestart" onclick="runAction('restart')" class="ctrl-btn bg-orange-500/20 text-orange-400 border border-orange-500/30 hover:bg-orange-500 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed">Restart</button>
+                        <button id="btnEnable" onclick="runAction('enable')" class="ctrl-btn bg-brand-500/20 text-brand-400 border border-brand-500/30 hover:bg-brand-500 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed">Enable</button>
+                        <button id="btnDisable" onclick="runAction('disable')" class="ctrl-btn bg-slate-600/20 text-slate-300 border border-slate-600/30 hover:bg-slate-600 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed">Disable</button>
+                        <button id="btnStatus" onclick="fetchStatus()" class="ctrl-btn bg-blue-500/20 text-blue-400 border border-blue-500/30 hover:bg-blue-500 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed hidden">Status Obj</button>
+                    </div>
+                    <!-- Big single row button for pure status trigger -->
+                    <button onclick="fetchStatus()" class="w-full py-3 rounded-xl font-semibold transition-all duration-300 bg-slate-800 text-slate-300 hover:bg-slate-700 hover:shadow-lg active:scale-95 border border-slate-700">Refrescar Status Manual</button>
+                </div>
+            </div>
+
+            <!-- Dashboard Console -->
+            <div class="mt-4">
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <span class="text-sm font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        Salida de Consola (Status)
+                    </span>
+                    <div id="statusBadge" class="px-3 py-1 text-xs font-bold uppercase rounded-full bg-slate-800 text-slate-400 border border-slate-700 hidden">
+                        Unknown
+                    </div>
+                </div>
+                <div class="relative bg-black/50 border border-slate-800 rounded-2xl p-4 overflow-hidden h-[300px]">
+                    <div id="loader" class="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-10 opacity-0 pointer-events-none transition-opacity duration-300">
+                        <svg class="animate-spin h-8 w-8 text-brand-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </div>
+                    <pre id="consoleOutput" class="font-mono text-sm text-green-400/90 w-full h-full overflow-auto whitespace-pre-wrap leading-relaxed select-all">Por favor selecciona una VM e ingresa el nombre de servicio para consultar.</pre>
+                </div>
+            </div>
+            
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-3"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
