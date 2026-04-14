@@ -47,6 +47,7 @@ func main() {
 	mux.HandleFunc("/api/upload", uploadHandler.HandleUpload)
 	mux.HandleFunc("/api/service/action", sysctlHandler.HandleAction)
 	mux.HandleFunc("/api/service/status", sysctlHandler.HandleStatus)
+	mux.HandleFunc("/api/service/log", sysctlHandler.HandleLogStream)
 
 	// Modified /api/vms: Synchronize dynamically with VBoxManage before responding
 	mux.HandleFunc("/api/vms", func(w http.ResponseWriter, r *http.Request) {

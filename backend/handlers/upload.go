@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"backend_engine/backend/inventory"
+	"backend_engine/backend/service_gen"
 	"backend_engine/backend/ssh_client"
 )
 
@@ -35,9 +36,12 @@ func (uh *UploadHandler) HandleUpload(w http.ResponseWriter, r *http.Request) {
 	// Get form values
 	vmAlias := r.FormValue("vm_alias")
 	remotePath := r.FormValue("remote_path")
+	parameters := r.FormValue("parameters")
+	executableName := r.FormValue("executable_name")
+	daemonName := r.FormValue("daemon_name")
 
-	if vmAlias == "" || remotePath == "" {
-		sendError(w, "Missing vm_alias or remote_path in request form", nil, http.StatusBadRequest)
+	if vmAlias == "" || remotePath == "" || executableName == "" || daemonName == "" {
+		sendError(w, "Missing required fields in request form", nil, http.StatusBadRequest)
 		return
 	}
 
@@ -74,7 +78,7 @@ func (uh *UploadHandler) HandleUpload(w http.ResponseWriter, r *http.Request) {
 		sendError(w, "Failed to create local destination file", err, http.StatusInternalServerError)
 		return
 	}
-	
+
 	// Copy data to local file
 	if _, err := io.Copy(dst, file); err != nil {
 		dst.Close()
@@ -83,26 +87,42 @@ func (uh *UploadHandler) HandleUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	dst.Close()
 
+	// Generate the systemd service file locally
+	svcConfig := service_gen.ServiceConfig{
+		ServiceName:      daemonName,
+		Description:      fmt.Sprintf("Service for %s", executableName),
+		WorkingDirectory: remotePath,
+		ExecStart:        fmt.Sprintf("%s/%s %s", remotePath, executableName, parameters),
+	}
+	localSvcPath := filepath.Join(uh.UploadDir, daemonName)
+	if err := service_gen.GenerateServiceFile(svcConfig, localSvcPath); err != nil {
+		os.Remove(localZipPath)
+		sendError(w, "Failed to generate systemd service file", err, http.StatusInternalServerError)
+		return
+	}
+
 	// Connect to VM via SSH
 	client, err := ssh_client.Connect(vm)
 	if err != nil {
-		// Attempting connection cleanup on remote server
 		os.Remove(localZipPath)
+		os.Remove(localSvcPath)
 		sendError(w, "Failed to connect to VM via SSH", err, http.StatusInternalServerError)
 		return
 	}
 	defer client.Close()
 
-	// Transfer and Extract
-	err = ssh_client.TransferAndExtract(client, localZipPath, remotePath)
+	// Transfer, Extract and setup Systemd
+	err = ssh_client.TransferExtractAndSetupSystemd(client, localZipPath, localSvcPath, remotePath, daemonName, executableName)
 	if err != nil {
-		os.Remove(localZipPath) // Cleanup
-		sendError(w, "Failed during transfer/extract process on VM", err, http.StatusInternalServerError)
+		os.Remove(localZipPath)
+		os.Remove(localSvcPath)
+		sendError(w, "Failed during transfer and systemd setup process on VM", err, http.StatusInternalServerError)
 		return
 	}
 
-	// Clean up temp file locally
+	// Clean up temp files locally
 	os.Remove(localZipPath)
+	os.Remove(localSvcPath)
 
 	// Send success response
 	w.Header().Set("Content-Type", "application/json")
@@ -113,7 +133,7 @@ func (uh *UploadHandler) HandleUpload(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// sendError forms a unified JSON error response 
+// sendError forms a unified JSON error response
 func sendError(w http.ResponseWriter, message string, err error, status int) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -122,7 +142,7 @@ func sendError(w http.ResponseWriter, message string, err error, status int) {
 		errStr = err.Error()
 	}
 	json.NewEncoder(w).Encode(map[string]string{
-		"status": "error",
+		"status":  "error",
 		"message": message,
 		"details": errStr,
 	})

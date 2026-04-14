@@ -65,7 +65,7 @@
                     <div>
                         <label for="vmSelect" class="block text-sm font-semibold text-slate-300 mb-2 uppercase tracking-wider">Máquina Virtual</label>
                         <div class="relative">
-                            <select id="vmSelect" class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 rounded-xl px-4 py-3 appearance-none outline-none focus:ring-2 focus:ring-brand-500 transition-all cursor-pointer">
+                            <select id="vmSelect" title="Seleccione la Máquina Virtual" aria-label="Seleccione la Máquina Virtual" class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 rounded-xl px-4 py-3 appearance-none outline-none focus:ring-2 focus:ring-brand-500 transition-all cursor-pointer">
                                 <option value="" disabled selected>Cargando nodos...</option>
                             </select>
                             <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none">
@@ -76,7 +76,28 @@
 
                     <div>
                         <label for="serviceInput" class="block text-sm font-semibold text-slate-300 mb-2 uppercase tracking-wider">Nombre del Servicio</label>
-                        <input type="text" id="serviceInput" placeholder="Ej: mi-app.service" class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500 transition-all placeholder:text-slate-600">
+                        <input type="text" id="serviceInput" title="Nombre del Servicio Systemd" aria-label="Nombre del Servicio" placeholder="Ej: mi-app.service" class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500 transition-all placeholder:text-slate-600">
+                    </div>
+
+                    <div>
+                        <label for="appZip" class="block text-sm font-semibold text-slate-300 mb-2 uppercase tracking-wider">Despliegue de Aplicación (.zip)</label>
+                        <div class="space-y-3 bg-slate-900/30 p-4 rounded-xl border border-slate-700/50 relative">
+                            <!-- Drag and drop or file select -->
+                            <input type="file" id="appZip" accept=".zip" title="Seleccionar archivo .zip a desplegar" aria-label="Archivo de aplicación zip" class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-brand-500/20 file:text-brand-400 hover:file:bg-brand-500/30 cursor-pointer">
+                            
+                            <input type="text" id="executableName" title="Nombre del binario" aria-label="Nombre del binario ejecutable" placeholder="Nombre binario (ej: app_log)" class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-slate-600 text-sm">
+                            
+                            <input type="text" id="daemonName" title="Nombre del archivo de configuración del daemon" aria-label="Nombre del archivo daemon .service" placeholder="Nombre del archivo daemon (ej: mi_app.service)" class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-slate-600 text-sm">
+                            
+                            <input type="text" id="remoteDestPath" title="Carpeta destino" aria-label="Carpeta destino remota" placeholder="Carpeta destino (ej: /opt/mi_app)" class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-slate-600 text-sm">
+                            
+                            <input type="text" id="appParams" title="Parámetros opcionales" aria-label="Parámetros de ejecución opcionales" placeholder="Parámetros opcionales" class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-slate-600 text-sm">
+                            
+                            <button id="btnDeploy" onclick="deployApp()" class="w-full py-2 mt-2 rounded-lg font-semibold bg-brand-600 text-white hover:bg-brand-500 transition-all border border-brand-500 hover:shadow-lg active:scale-95 flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                Desplegar y Ejecutar
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -115,6 +136,25 @@
                         </svg>
                     </div>
                     <pre id="consoleOutput" class="font-mono text-sm text-green-400/90 w-full h-full overflow-auto whitespace-pre-wrap leading-relaxed select-all">Por favor selecciona una VM e ingresa el nombre de servicio para consultar.</pre>
+                </div>
+            </div>
+
+            <!-- Tail -f Log Console -->
+            <div class="mt-8 border-t border-slate-800/50 pt-6">
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <span class="text-sm font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Seguimiento en Vivo (tail -f)
+                    </span>
+                </div>
+                <div class="flex gap-3 mb-4">
+                    <input type="text" id="logFilePath" title="Ruta del Log" aria-label="Ruta absoluta del registro a seguir" placeholder="Ej: /opt/mi_app/registro.txt" class="flex-1 bg-slate-900/50 border border-slate-700 text-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-brand-500 transition-all placeholder:text-slate-600">
+                    <button id="btnWatchLog" onclick="toggleLogWatch()" class="px-6 py-3 bg-brand-600 text-white rounded-xl hover:bg-brand-500 font-semibold transition-all border border-brand-500 hover:shadow-lg active:scale-95 whitespace-nowrap">
+                        Iniciar Live
+                    </button>
+                </div>
+                <div class="relative bg-black/80 border border-slate-800 rounded-2xl p-4 overflow-hidden h-[250px]">
+                    <pre id="logOutput" class="font-mono text-sm text-cyan-400/90 w-full h-full overflow-auto whitespace-pre-wrap leading-relaxed select-all">Esperando ruta de archivo para iniciar tail...</pre>
                 </div>
             </div>
             

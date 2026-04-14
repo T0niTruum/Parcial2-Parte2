@@ -12,6 +12,9 @@ const dom = {
     loader: document.getElementById('loader'),
     statusBadge: document.getElementById('statusBadge'),
     toastContainer: document.getElementById('toastContainer'),
+    logFilePath: document.getElementById('logFilePath'),
+    btnWatchLog: document.getElementById('btnWatchLog'),
+    logOutput: document.getElementById('logOutput'),
     buttons: {
         start: document.getElementById('btnStart'),
         stop: document.getElementById('btnStop'),
@@ -20,6 +23,8 @@ const dom = {
         disable: document.getElementById('btnDisable')
     }
 };
+
+let activeEventSource = null;
 
 // Application Init
 async function init() {
@@ -131,6 +136,58 @@ async function runAction(action) {
     } finally {
         setLoading(false);
     }
+}
+
+// Live tail -f Log watcher implementation using EventSource
+function toggleLogWatch() {
+    if (activeEventSource) {
+        // Stop watching
+        activeEventSource.close();
+        activeEventSource = null;
+        dom.btnWatchLog.textContent = 'Iniciar Live';
+        dom.btnWatchLog.classList.replace('bg-rose-600', 'bg-brand-600');
+        dom.btnWatchLog.classList.replace('hover:bg-rose-500', 'hover:bg-brand-500');
+        dom.logOutput.textContent += '\n\n[Conexión tail -f detenida manualmente]';
+        return;
+    }
+
+    if (!state.selectedVm) {
+        showToast('Atención', 'Selecciona una VM primero', 'warning');
+        return;
+    }
+
+    const logPath = dom.logFilePath.value.trim();
+    if (!logPath) {
+        showToast('Atención', 'Ingresa la ruta absoluta del archivo de registro', 'warning');
+        return;
+    }
+
+    dom.logOutput.textContent = `[Conectando tail -f para ${logPath}...]`;
+    dom.btnWatchLog.textContent = 'Detener Live';
+    dom.btnWatchLog.classList.replace('bg-brand-600', 'bg-rose-600');
+    dom.btnWatchLog.classList.replace('hover:bg-brand-500', 'hover:bg-rose-500');
+
+    const url = `/api/service/log?vm=${encodeURIComponent(state.selectedVm)}&file=${encodeURIComponent(logPath)}`;
+    activeEventSource = new EventSource(url);
+
+    activeEventSource.onopen = () => {
+        dom.logOutput.textContent += '\n[Conexión establecida. Esperando nuevos registros...]\n\n';
+    };
+
+    activeEventSource.onmessage = (e) => {
+        dom.logOutput.textContent += `${e.data}\n`;
+        // Auto-scroll to bottom limit
+        dom.logOutput.scrollTop = dom.logOutput.scrollHeight;
+    };
+
+    activeEventSource.onerror = (err) => {
+        dom.logOutput.textContent += '\n[Se cerró prematuramente la conexión o hubo un error.]';
+        activeEventSource.close();
+        activeEventSource = null;
+        dom.btnWatchLog.textContent = 'Iniciar Live';
+        dom.btnWatchLog.classList.replace('bg-rose-600', 'bg-brand-600');
+        dom.btnWatchLog.classList.replace('hover:bg-rose-500', 'hover:bg-brand-500');
+    };
 }
 
 // Business Logic applying 
@@ -246,6 +303,77 @@ function dismissToast(el) {
     el.classList.remove('toast-enter');
     el.classList.add('toast-exit');
     setTimeout(() => el.remove(), 300);
+}
+
+// Deploy Application function
+async function deployApp() {
+    if (!state.selectedVm) {
+        showToast('Atención', 'Selecciona una VM primero desde el panel superior', 'warning');
+        return;
+    }
+
+    const fileInput = document.getElementById('appZip');
+    const exeNameInput = document.getElementById('executableName');
+    const daemonNameInput = document.getElementById('daemonName');
+    const destPathInput = document.getElementById('remoteDestPath');
+    const paramsInput = document.getElementById('appParams');
+
+    if (!fileInput.files.length) {
+        showToast('Atención', 'Debes seleccionar un archivo .zip para desplegar', 'warning');
+        return;
+    }
+
+    const file = fileInput.files[0];
+    const exeName = exeNameInput.value.trim();
+    const daemonName = daemonNameInput.value.trim();
+    const destPath = destPathInput.value.trim();
+    const params = paramsInput.value.trim();
+
+    if (!exeName || !destPath || !daemonName) {
+        showToast('Atención', 'El nombre del binario, el daemon y la carpeta destino son obligatorios', 'warning');
+        return;
+    }
+
+    if (!daemonName.endsWith('.service')) {
+        showToast('Atención', 'El nombre del archivo daemon debe terminar en .service', 'warning');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('vm_alias', state.selectedVm);
+    formData.append('executable_name', exeName);
+    formData.append('daemon_name', daemonName);
+    formData.append('remote_path', destPath);
+    formData.append('parameters', params);
+
+    setLoading(true);
+    dom.consoleOutput.textContent = `Iniciando despliegue de '${file.name}' hacia '${destPath}' en la VM '${state.selectedVm}'...\nEsto incluye extracción y ejecución del binario '${exeName}'. Por favor espera...`;
+
+    try {
+        const res = await fetch('/api/upload', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || data.status === 'error') {
+            throw new Error(data.details || data.message || 'Error durante el despliegue');
+        }
+
+        showToast('Éxito', 'Aplicación desplegada y ejecutada correctamente.', 'success');
+        dom.consoleOutput.textContent += `\n\n>> ¡Despliegue y ejecución exitosos!\nMensaje del servidor: ${data.message}`;
+
+        // Reset the file input
+        fileInput.value = '';
+
+    } catch (e) {
+        showToast('Error en Despliegue', e.message, 'error');
+        dom.consoleOutput.textContent += `\n\n>> FALLO:\n${e.message}`;
+    } finally {
+        setLoading(false);
+    }
 }
 
 // Start

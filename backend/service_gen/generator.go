@@ -7,15 +7,15 @@ import (
 
 // ServiceConfig holds the configuration needed for the systemd service.
 type ServiceConfig struct {
-	ServiceName     string
-	Description     string
-	ExecStart       string
+	ServiceName      string
+	Description      string
+	ExecStart        string
 	WorkingDirectory string
 }
 
 // GenerateServiceFile creates the .service file content and writes it to a local path.
 func GenerateServiceFile(config ServiceConfig, localPath string) error {
-	// The content uses Restart=always and RestartSec=120s as requested.
+	// The content uses Restart=always and RestartSec=2 as requested.
 	content := fmt.Sprintf(`[Unit]
 Description=%s
 After=network.target
@@ -26,7 +26,7 @@ User=root
 WorkingDirectory=%s
 ExecStart=%s
 Restart=always
-RestartSec=120s
+RestartSec=2s
 
 [Install]
 WantedBy=multi-user.target
